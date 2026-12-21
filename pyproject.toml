@@ -5,13 +5,29 @@ description = "Project template"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "anthropic>=2.23.0",
+    "emoji>=2.0",
+    "fastapi>=0.168.3",
     "pydantic-settings>=2.4",
+    "uvicorn>=0.57.0",
 ]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+p2 = []
 
 [dependency-groups]
 dev = [
     "pytest>=8.0",
     "ruff>=0.6",
+]
+p2 = [
+    "chromadb>=1.5.9",
+    "rank-bm25>=0.2.2",
+    "sentence-transformers>=6.3.0",
 ]
 
 [build-system]
