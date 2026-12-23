@@ -11,7 +11,6 @@ from pydantic import BaseModel, Field
 from app.answer import AnswerGenerator
 from app.config import get_settings
 
-
 logger = logging.getLogger(__name__)
 
 # Create the answer generator when the application starts.
