@@ -36,7 +36,29 @@ flowchart TD
 
 ## Trade-offs
 
-What was chosen over what, and why.
+#### Baseline: Vector Search
+
+**What was implemented:** The initial RAG application used vector-based retrieval with Sentence Transformers (`<span>all-MiniLM-L6-v2</span>`) to convert document chunks and user questions into numerical embeddings. The embeddings were stored in a persistent ChromaDB collection. When a user submitted a question, the system generated its embedding and retrieved the top 5 most similar document chunks using vector similarity.
+
+The retrieved chunks were passed to the LLM, which generated an answer based only on the provided documentation and included source citations. If the documentation did not contain sufficient information, the system was instructed to abstain rather than generate an unsupported answer.
+
+**Why:** Vector search allows the system to identify relevant documentation based on semantic similarity rather than relying solely on exact keyword matches. This enables users to ask questions in different ways while still retrieving conceptually relevant content.
+
+**Baseline evaluation:** The initial retrieval implementation achieved:
+
+* **Recall@5:** 64.00%
+* **MRR:** 0.5147
+* **Abstention rate:** 100%
+
+These results established the baseline against which subsequent retrieval improvements, including hybrid search, could be measured.
+
+#### Improvement 1: Hybrid Search (Vector Search + BM25)
+
+**What changed:** Replaced the original vector-only retrieval approach with hybrid search, combining semantic search using ChromaDB and Sentence Transformers with keyword-based search using BM25. The results from both retrieval methods are combined using Reciprocal Rank Fusion (RRF), and the top 5 chunks are passed to the LLM.
+
+**Why:** Vector search is effective at identifying semantically similar content but can sometimes miss exact technical terms, function names, parameter names, and library names. BM25 helps address this limitation by matching keywords directly. Combining both approaches aims to improve the relevance and ranking of retrieved chunks.
+
+**Expected impact:** Improved Recall@5 and MRR, resulting in a greater likelihood that the correct documentation reaches the LLM and supports accurate answers.
 
 ## Results
 
@@ -44,8 +66,8 @@ What was chosen over what, and why.
 
 | Evaluation Run | Recall@5 |     MRR | Abstention Rate | Faithfulness | Correctness |
 | -------------- | -------: | ------: | --------------: | -----------: | ----------: |
-| Baseline       |   64.00% |  0.5147 |            100% |          80% |       87.5% |
-| Improvement 1  |  Pending | Pending |         Pending |      Pending |     Pending |
+| Baseline       |      64% |  0.5147 |            100% |          80% |       87.5% |
+| Improvement 1  |      72% |  0.6039 |            100% |         100% |         96% |
 | Improvement 2  |  Pending | Pending |         Pending |      Pending |     Pending |
 
 ## How to run
