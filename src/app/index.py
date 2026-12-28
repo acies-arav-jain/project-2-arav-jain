@@ -1,4 +1,3 @@
-
 # from pathlib import Path
 # from xml.parsers.expat import model
 # import chromadb
@@ -38,7 +37,6 @@ def create_chunks(model: SentenceTransformer) -> list[Chunk]:
     documents = load_text_files(CORPUS_DIR)
 
     for source, raw_text in documents:
-
         # Convert absolute file paths into relative paths.
         source_name = Path(source).relative_to(CORPUS_DIR).as_posix()
 

@@ -1,4 +1,3 @@
-
 import re
 
 
@@ -6,23 +5,23 @@ def _remove_emoji(text: str) -> str:
     """Remove emoji characters from prose without modifying code blocks."""
     emoji_pattern = re.compile(
         "["
-        "\U0001F1E0-\U0001F1FF"
-        "\U0001F300-\U0001F5FF"
-        "\U0001F600-\U0001F64F"
-        "\U0001F680-\U0001F6FF"
-        "\U0001F700-\U0001F77F"
-        "\U0001F780-\U0001F7FF"
-        "\U0001F800-\U0001F8FF"
-        "\U0001F900-\U0001F9FF"
-        "\U0001FA00-\U0001FAFF"
-        "\u2600-\u26FF"
-        "\u2700-\u27BF"
+        "\U0001f1e0-\U0001f1ff"
+        "\U0001f300-\U0001f5ff"
+        "\U0001f600-\U0001f64f"
+        "\U0001f680-\U0001f6ff"
+        "\U0001f700-\U0001f77f"
+        "\U0001f780-\U0001f7ff"
+        "\U0001f800-\U0001f8ff"
+        "\U0001f900-\U0001f9ff"
+        "\U0001fa00-\U0001faff"
+        "\u2600-\u26ff"
+        "\u2700-\u27bf"
         "]+",
         flags=re.UNICODE,
     )
 
     text = emoji_pattern.sub("", text)
-    text = text.replace("\uFE0F", "").replace("\u200D", "")
+    text = text.replace("\ufe0f", "").replace("\u200d", "")
 
     return text
 
@@ -62,10 +61,7 @@ def clean_text(text: str) -> str:
             if closing_fence:
                 marker = closing_fence.group(1)
 
-                if (
-                    marker[0] == fence_character
-                    and len(marker) >= fence_length
-                ):
+                if marker[0] == fence_character and len(marker) >= fence_length:
                     in_code_block = False
                     fence_character = ""
                     fence_length = 0

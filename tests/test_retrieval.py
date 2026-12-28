@@ -1,4 +1,3 @@
-
 from app.retrieve import Retriever
 
 retriever = Retriever()

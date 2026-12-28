@@ -1,4 +1,3 @@
-
 import re
 from typing import Any
 
@@ -49,9 +48,7 @@ def _extract_units(text: str) -> list[tuple[str, str]]:
         if not paragraph_lines:
             return
 
-        paragraph = " ".join(
-            line.strip() for line in paragraph_lines if line.strip()
-        )
+        paragraph = " ".join(line.strip() for line in paragraph_lines if line.strip())
 
         for sentence in _split_sentences(paragraph):
             # Store the heading separately so it can be included once per chunk.
@@ -142,10 +139,7 @@ def chunk_semantic(
     if not units:
         return []
 
-    embedding_inputs = [
-        f"{heading} {display_text}".strip()
-        for display_text, heading in units
-    ]
+    embedding_inputs = [f"{heading} {display_text}".strip() for display_text, heading in units]
 
     embeddings = model.encode(
         embedding_inputs,
@@ -156,8 +150,7 @@ def chunk_semantic(
 
     # Normalized embeddings allow cosine similarity to be calculated with a dot product.
     similarities = [
-        float(embeddings[index] @ embeddings[index + 1])
-        for index in range(len(units) - 1)
+        float(embeddings[index] @ embeddings[index + 1]) for index in range(len(units) - 1)
     ]
 
     chunks: list[str] = []
@@ -171,8 +164,7 @@ def chunk_semantic(
         if current_units:
             similarity = similarities[index - 1]
             should_split_for_topic = (
-                similarity < similarity_threshold
-                and current_words >= min_words
+                similarity < similarity_threshold and current_words >= min_words
             )
             should_split_for_size = current_words + unit_words > max_words
 

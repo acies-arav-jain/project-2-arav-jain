@@ -1,4 +1,3 @@
-
 """FastAPI application for the documentation Q&A assistant."""
 
 import logging
