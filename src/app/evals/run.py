@@ -1,18 +1,18 @@
-
 import json
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
+from openpyxl.styles import Alignment
 
 from app.answer import AnswerGenerator
-from app.ingest.cleaner import clean_text
+from app.ingest.cleaner_semantic import clean_text
 from app.retrieve import Retriever
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 CORPUS_DIR = PROJECT_ROOT / "corpus"
 EVAL_FILE = PROJECT_ROOT / "evals" / "rag_eval_set.jsonl"
-EXCEL_FILE = PROJECT_ROOT / "evals" / "rag_evaluation_results.xlsx"
+EXCEL_FILE = PROJECT_ROOT / "evals" / "rag_evaluation_semantic_chunking.xlsx"
 
 TOP_K = 5
 
@@ -66,6 +66,8 @@ def is_relevant(
     if retrieved_source != question["source_file"]:
         return False
 
+    # Apply the same cleaner used during semantic indexing
+    # to both the expected evidence and the retrieved chunk.
     evidence = clean_text(question["evidence"])
     chunk_text = clean_text(chunk["text"])
 
@@ -79,7 +81,8 @@ def evaluate_retrieval(
     """Calculate Recall@5 and MRR and display retrieval failures."""
 
     answerable_questions = [
-        question for question in questions
+        question
+        for question in questions
         if question["answerable"]
     ]
 
@@ -330,7 +333,7 @@ def create_excel_report(
             # Wrap long answers and questions.
             for row in worksheet.iter_rows():
                 for cell in row:
-                    cell.alignment = cell.alignment.copy(
+                    cell.alignment = Alignment(
                         wrap_text=True,
                         vertical="top",
                     )
