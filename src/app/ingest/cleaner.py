@@ -14,7 +14,6 @@ def clean_text(text: str) -> str:
     fence_length = 0
 
     for line in text.splitlines():
-
         fence_match = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", line)
 
         if not in_code_block and fence_match:
@@ -26,7 +25,6 @@ def clean_text(text: str) -> str:
             continue
 
         if in_code_block:
-
             cleaned_lines.append(line.rstrip())
 
             close_match = re.match(r"^ {0,3}(`{3,}|~{3,})\s*$", line)

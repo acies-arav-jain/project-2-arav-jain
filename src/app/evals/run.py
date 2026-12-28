@@ -1,18 +1,18 @@
-
 import json
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
+from openpyxl.styles import Alignment
 
 from app.answer import AnswerGenerator
-from app.ingest.cleaner import clean_text
+from app.ingest.cleaner_semantic import clean_text
 from app.retrieve import Retriever
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 CORPUS_DIR = PROJECT_ROOT / "corpus"
 EVAL_FILE = PROJECT_ROOT / "evals" / "rag_eval_set.jsonl"
-EXCEL_FILE = PROJECT_ROOT / "evals" / "rag_evaluation_results.xlsx"
+EXCEL_FILE = PROJECT_ROOT / "evals" / "rag_evaluation_semantic_chunking.xlsx"
 
 TOP_K = 5
 
@@ -29,9 +29,7 @@ def load_eval_questions() -> list[dict[str, Any]]:
             try:
                 questions.append(json.loads(line))
             except json.JSONDecodeError as exc:
-                raise ValueError(
-                    f"Invalid JSON on line {line_number}: {exc}"
-                ) from exc
+                raise ValueError(f"Invalid JSON on line {line_number}: {exc}") from exc
 
     return questions
 
@@ -42,9 +40,7 @@ def normalize_source_path(source: str) -> str | None:
 
     if source_path.is_absolute():
         try:
-            return source_path.resolve().relative_to(
-                CORPUS_DIR.resolve()
-            ).as_posix()
+            return source_path.resolve().relative_to(CORPUS_DIR.resolve()).as_posix()
         except ValueError:
             return None
 
@@ -66,6 +62,8 @@ def is_relevant(
     if retrieved_source != question["source_file"]:
         return False
 
+    # Apply the same cleaner used during semantic indexing
+    # to both the expected evidence and the retrieved chunk.
     evidence = clean_text(question["evidence"])
     chunk_text = clean_text(chunk["text"])
 
@@ -78,10 +76,7 @@ def evaluate_retrieval(
 ) -> dict[str, float]:
     """Calculate Recall@5 and MRR and display retrieval failures."""
 
-    answerable_questions = [
-        question for question in questions
-        if question["answerable"]
-    ]
+    answerable_questions = [question for question in questions if question["answerable"]]
 
     if not answerable_questions:
         raise ValueError("No answerable questions found.")
@@ -107,15 +102,16 @@ def evaluate_retrieval(
             recall_hits += 1
             reciprocal_rank_total += 1 / first_relevant_rank
         else:
-            failures.append({
-                "id": question["id"],
-                "question": question["question"],
-                "expected_source": question["source_file"],
-                "retrieved_sources": [
-                    normalize_source_path(chunk["source"])
-                    for chunk in retrieved_chunks
-                ],
-            })
+            failures.append(
+                {
+                    "id": question["id"],
+                    "question": question["question"],
+                    "expected_source": question["source_file"],
+                    "retrieved_sources": [
+                        normalize_source_path(chunk["source"]) for chunk in retrieved_chunks
+                    ],
+                }
+            )
 
     total = len(answerable_questions)
 
@@ -143,10 +139,7 @@ def evaluate_retrieval(
             print(f"\nID: {failure['id']}")
             print(f"Question: {failure['question']}")
             print(f"Expected source: {failure['expected_source']}")
-            print(
-                "Retrieved sources: "
-                f"{', '.join(str(s) for s in failure['retrieved_sources'])}"
-            )
+            print(f"Retrieved sources: {', '.join(str(s) for s in failure['retrieved_sources'])}")
 
     print("\n=========================================")
 
@@ -167,22 +160,21 @@ def generate_answers(
     print("\n========== ANSWER GENERATION ==========")
 
     for index, question in enumerate(questions, start=1):
-        print(
-            f"Generating answer {index}/{len(questions)}: "
-            f"{question['id']}"
-        )
+        print(f"Generating answer {index}/{len(questions)}: {question['id']}")
 
         answer_result = answer_generator.answer_question(
             question=question["question"],
             top_k=TOP_K,
         )
 
-        results.append({
-            **question,
-            "generated_answer": answer_result["answer"],
-            "sources": answer_result["sources"],
-            "answered": answer_result["answered"],
-        })
+        results.append(
+            {
+                **question,
+                "generated_answer": answer_result["answer"],
+                "sources": answer_result["sources"],
+                "answered": answer_result["answered"],
+            }
+        )
 
     print("\nAnswer generation completed.")
 
@@ -192,10 +184,7 @@ def generate_answers(
 def format_sources(sources: list[dict[str, Any]]) -> str:
     """Convert source dictionaries into readable text."""
 
-    return "; ".join(
-        f"{source['id']} ({source['source']})"
-        for source in sources
-    )
+    return "; ".join(f"{source['id']} ({source['source']})" for source in sources)
 
 
 def create_excel_report(
@@ -209,28 +198,32 @@ def create_excel_report(
 
     for result in results:
         if result["answerable"]:
-            answerable_rows.append({
-                "ID": result["id"],
-                "Question": result["question"],
-                "Expected Answer": result["expected_answer"],
-                "Generated Answer": result["generated_answer"],
-                "Cited Sources": format_sources(result["sources"]),
-                "Faithful? (1/0)": None,
-                "Correct? (1/0)": None,
-                "Comments": "",
-            })
+            answerable_rows.append(
+                {
+                    "ID": result["id"],
+                    "Question": result["question"],
+                    "Expected Answer": result["expected_answer"],
+                    "Generated Answer": result["generated_answer"],
+                    "Cited Sources": format_sources(result["sources"]),
+                    "Faithful? (1/0)": None,
+                    "Correct? (1/0)": None,
+                    "Comments": "",
+                }
+            )
 
         else:
             correctly_abstained = not result["answered"]
 
-            unanswerable_rows.append({
-                "ID": result["id"],
-                "Question": result["question"],
-                "Generated Answer": result["generated_answer"],
-                "Answered?": result["answered"],
-                "Correctly Abstained? (1/0)": int(correctly_abstained),
-                "Comments": "",
-            })
+            unanswerable_rows.append(
+                {
+                    "ID": result["id"],
+                    "Question": result["question"],
+                    "Generated Answer": result["generated_answer"],
+                    "Answered?": result["answered"],
+                    "Correctly Abstained? (1/0)": int(correctly_abstained),
+                    "Comments": "",
+                }
+            )
 
     answerable_df = pd.DataFrame(answerable_rows)
     unanswerable_df = pd.DataFrame(unanswerable_rows)
@@ -240,9 +233,7 @@ def create_excel_report(
 
     # Calculate abstention rate.
     if unanswerable_count:
-        abstention_rate = (
-            unanswerable_df["Correctly Abstained? (1/0)"].mean()
-        )
+        abstention_rate = unanswerable_df["Correctly Abstained? (1/0)"].mean()
     else:
         abstention_rate = 0.0
 
@@ -250,47 +241,46 @@ def create_excel_report(
     # after you manually enter 1 or 0 in the answerable sheet.
     if answerable_count:
         faithfulness_formula = (
-            f"=IFERROR(AVERAGE("
-            f"'Answerable Questions'!F2:F{answerable_count + 1}),0)"
+            f"=IFERROR(AVERAGE('Answerable Questions'!F2:F{answerable_count + 1}),0)"
         )
 
         correctness_formula = (
-            f"=IFERROR(AVERAGE("
-            f"'Answerable Questions'!G2:G{answerable_count + 1}),0)"
+            f"=IFERROR(AVERAGE('Answerable Questions'!G2:G{answerable_count + 1}),0)"
         )
     else:
         faithfulness_formula = 0
         correctness_formula = 0
 
-    summary_df = pd.DataFrame({
-        "Metric": [
-            "Total Questions",
-            "Answerable Questions",
-            "Unanswerable Questions",
-            "Recall@5",
-            "MRR",
-            "Abstention Rate",
-            "Faithfulness",
-            "Correctness",
-        ],
-        "Value": [
-            len(results),
-            answerable_count,
-            unanswerable_count,
-            retrieval_metrics["recall_at_5"],
-            retrieval_metrics["mrr"],
-            abstention_rate,
-            faithfulness_formula,
-            correctness_formula,
-        ],
-    })
+    summary_df = pd.DataFrame(
+        {
+            "Metric": [
+                "Total Questions",
+                "Answerable Questions",
+                "Unanswerable Questions",
+                "Recall@5",
+                "MRR",
+                "Abstention Rate",
+                "Faithfulness",
+                "Correctness",
+            ],
+            "Value": [
+                len(results),
+                answerable_count,
+                unanswerable_count,
+                retrieval_metrics["recall_at_5"],
+                retrieval_metrics["mrr"],
+                abstention_rate,
+                faithfulness_formula,
+                correctness_formula,
+            ],
+        }
+    )
 
     # Export all three DataFrames into one Excel workbook.
     with pd.ExcelWriter(
         EXCEL_FILE,
         engine="openpyxl",
     ) as writer:
-
         answerable_df.to_excel(
             writer,
             sheet_name="Answerable Questions",
@@ -317,10 +307,7 @@ def create_excel_report(
             for column_cells in worksheet.columns:
                 column_letter = column_cells[0].column_letter
 
-                max_length = max(
-                    len(str(cell.value or ""))
-                    for cell in column_cells
-                )
+                max_length = max(len(str(cell.value or "")) for cell in column_cells)
 
                 worksheet.column_dimensions[column_letter].width = min(
                     max_length + 3,
@@ -330,7 +317,7 @@ def create_excel_report(
             # Wrap long answers and questions.
             for row in worksheet.iter_rows():
                 for cell in row:
-                    cell.alignment = cell.alignment.copy(
+                    cell.alignment = Alignment(
                         wrap_text=True,
                         vertical="top",
                     )

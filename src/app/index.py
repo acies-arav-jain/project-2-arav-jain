@@ -1,12 +1,22 @@
+# from pathlib import Path
+# from xml.parsers.expat import model
+# import chromadb
+# from sentence_transformers import SentenceTransformer
+# from app.ingest.chunker import chunk_semantic
+# from app.ingest.models import Chunk
+# # from app.ingest.chunker import chunk_words
+# from app.ingest.cleaner import clean_text
+# # from app.ingest.models import Chunk, Settings
+# from app.ingest.reader import load_text_files
 
 from pathlib import Path
 
 import chromadb
 from sentence_transformers import SentenceTransformer
 
-from app.ingest.chunker import chunk_words
-from app.ingest.cleaner import clean_text
-from app.ingest.models import Chunk, Settings
+from app.ingest.chunker_semantic import chunk_semantic
+from app.ingest.cleaner_semantic import clean_text
+from app.ingest.models import Chunk
 from app.ingest.reader import load_text_files
 
 # Project paths
@@ -19,27 +29,27 @@ EMBEDDING_MODEL = "all-MiniLM-L6-v2"
 COLLECTION_NAME = "fastapi_docs"
 
 
-def create_chunks() -> list[Chunk]:
-    """Read, clean and split the documentation into chunks."""
+def create_chunks(model: SentenceTransformer) -> list[Chunk]:
+    """Read, clean and split the documentation into semantic chunks."""
 
-    settings = Settings(size=200, overlap=40)
     chunks = []
 
     documents = load_text_files(CORPUS_DIR)
 
     for source, raw_text in documents:
-
         # Convert absolute file paths into relative paths.
         source_name = Path(source).relative_to(CORPUS_DIR).as_posix()
 
         # Clean the documentation text.
         cleaned_text = clean_text(raw_text)
 
-        # Split the cleaned text into smaller chunks.
-        text_chunks = chunk_words(
+        # Split the cleaned text into semantic chunks.
+        text_chunks = chunk_semantic(
             cleaned_text,
-            size=settings.size,
-            overlap=settings.overlap,
+            model=model,
+            similarity_threshold=0.5,
+            min_words=50,
+            max_words=300,
         )
 
         # Create a Chunk object for every text chunk.
@@ -63,8 +73,8 @@ def build_index() -> None:
     print("Loading embedding model...")
     model = SentenceTransformer(EMBEDDING_MODEL)
 
-    print("Creating documentation chunks...")
-    chunks = create_chunks()
+    print("Creating semantic documentation chunks...")
+    chunks = create_chunks(model)
 
     print(f"Created {len(chunks)} chunks.")
 
